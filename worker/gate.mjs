@@ -2,6 +2,7 @@ import {externalSourcesApi} from './external-sources.mjs';
 import {databaseReady} from './database.mjs';
 import {createSyncService,syncApi,syncMcp} from './sync.mjs';
 import {projectApi} from './projects.mjs';
+import {eduPowerApi} from './edu-power.mjs';
 // Role-based access: administrator account; read-only professional guests using four-digit codes.
 const encoder=new TextEncoder(),cookieName='__Host-nm_access',sessionSeconds=28800,idleSeconds=600;
 const securityHeaders={'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Robots-Tag':'noindex, nofollow','Vary':'Cookie'};
@@ -123,6 +124,7 @@ export function createWorker(assets,loginHtml,catalog=[],gridBase={records:[]},p
   if(path==='/api/external-sources'||path.startsWith('/api/external-sources/'))return await externalSourcesApi(request,env,auth,{json,limitedBody,fetcher:options.fetcher});
   if(path.startsWith('/api/sync/'))return await syncApi(request,env,auth,syncService,json);
   if(auth&&path==='/energy/grid-checks.json'&&request.method==='GET')return json(await syncService.grid(env));
+  if(path==='/api/edu-power'||path.startsWith('/api/edu-power/'))return await eduPowerApi(request,env,auth,{json,random});
   if(path.startsWith('/api/projects')||path.startsWith('/api/feedback'))return await projectApi(request,env,auth,catalog,{json,limitedBody,random,reserve});
   if(path==='/api/auth/activity'){
    if(request.method!=='POST')return json({error:'Method not allowed'},405);

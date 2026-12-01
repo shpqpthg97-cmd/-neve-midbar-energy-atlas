@@ -30,3 +30,11 @@
 ## ארכיון
 
 `archive/v28-offline/` שומר את החומרים מחבילת גרסה 28 שלא היו במאגר: מסמכי הייחוס ב־PDF, מסד הידע `energy-knowledge.sqlite`, תמונת המסד ודף העיון `START-HERE.html`.
+
+## מודול "ניהול חיבורי חשמל במוסדות החינוך"
+
+מודול עצמאי (רובריקה 20). הנתונים שלו נשמרים רק בלוחות נפרדים `edupwr_*` באותה סכמה `atlas`; שום לוח `atlas_*` לא שונה. הקמה חד־פעמית ב־Supabase: `edu-power-schema.sql` (בוצעה ב־1.12.2026). עד שהלוחות קיימים, ה־API מחזיר 503 עם הודעה מפורשת והממשק מציג שהמודול אינו שומר נתונים.
+
+- קוד: `worker/edu-power.mjs` (API), `web/edu-power-model.js` (סיווג, תעדוף, כלכלה, תובנות), `web/edu-power-extract.js` (קריאת xlsx/csv/docx, כתיבת xlsx), `web/edu-power.js` + `edu-power.css` (ממשק).
+- חילוץ אוטומטי: Excel ‏(xlsx), CSV וטבלאות ב־Word ‏(docx). PDF, תמונות ו־xls/doc נשמרים אבל אינם נקראים (אין OCR); הנתונים מהם מוזנים ידנית.
+- בדיקות: `tests/edu-power.mjs` (SQLite) ועברו גם מול PostgreSQL 16.
