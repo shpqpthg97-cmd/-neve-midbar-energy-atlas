@@ -9,8 +9,8 @@ pg.types.setTypeParser(20, value => Number(value));
 
 const SCHEMA_TABLES = ['atlas_admin', 'atlas_guests', 'atlas_attempts', 'atlas_sessions', 'atlas_projects',
   'atlas_feedback', 'atlas_sync_settings', 'atlas_sync_runs', 'atlas_sync_current', 'atlas_location_imports',
-  'atlas_asset_locations', 'atlas_external_sources'];
-const SCHEMA_INDEXES = ['atlas_feedback_created', 'atlas_sync_one_running'];
+  'atlas_asset_locations', 'atlas_external_sources', 'atlas_audit_log'];
+const SCHEMA_INDEXES = ['atlas_feedback_created', 'atlas_sync_one_running', 'atlas_audit_log_at'];
 
 // Column types used to cast untyped parameters in "INSERT ... SELECT ?,?" statements.
 const COLUMN_TYPES = {

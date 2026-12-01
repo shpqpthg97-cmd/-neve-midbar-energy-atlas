@@ -19,7 +19,7 @@ const setup = 'TESTTESTTESTTEST';
 const password = randomBytes(20).toString('hex');
 const account = { setup, password, confirm: password, email:'operator@example.test' };
 const envFor = db => ({ DB:db, ATLAS_ACCESS_HASH:createHash('sha256').update(setup).digest('hex'),
-  ATLAS_SESSION_KEY:randomBytes(32).toString('hex'), ATLAS_INITIAL_GUEST_CODE:'5081', ATLAS_ORIGIN:origin, ATLAS_ENVIRONMENT:'production' });
+  ATLAS_SESSION_KEY:randomBytes(32).toString('hex'), ATLAS_INITIAL_GUEST_CODE:'50815081', ATLAS_ORIGIN:origin, ATLAS_ENVIRONMENT:'production' });
 const get = (p, cookie) => new Request(origin + p, { headers:cookie ? {cookie} : {} });
 const post = (p, data, { cookie, form, headers } = {}) => new Request(origin + p, {
   method:'POST', headers:{origin,'content-type':form ? 'application/x-www-form-urlencoded' : 'application/json', ...(cookie && {cookie}), ...headers},
@@ -57,7 +57,7 @@ test('readiness checks exact schema, returns no records, never falls back to pro
 test('standalone MCP authorizes the existing administrator or authenticated identity gateway only', async () => {
   const env=envFor(localDatabase());
   const admin=cookieOf(await worker.fetch(post('/access/setup',account,{form:true}),env));
-  const guest=cookieOf(await worker.fetch(post('/access/guest',{code:'5081'},{form:true}),env));
+  const guest=cookieOf(await worker.fetch(post('/access/guest',{code:'50815081'},{form:true}),env));
   const headers={'oai-authenticated-user-id':'test-owner','oai-authenticated-user-email':account.email};
   const rpc={jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'atlas_sync_status'}};
   const call=async h=>(await (await worker.fetch(post('/mcp',rpc,h),env)).json()).result;

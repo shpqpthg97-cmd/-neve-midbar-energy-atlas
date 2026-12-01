@@ -37,9 +37,11 @@ const same = (a, b) => {
 };
 const STRIP = /^(authorization|cf-connecting-ip|oai-.*|x-atlas-.*)$/i;
 
+// Render sits behind Cloudflare, which always overwrites CF-Connecting-IP with the
+// real client address. True-Client-IP is not trusted: a browser can send any value.
 function clientAddress(req) {
-  const direct = req.headers['true-client-ip'];
-  if (direct) return String(direct).split(',')[0].trim();
+  const direct = req.headers['cf-connecting-ip'];
+  if (direct && /^[0-9a-fA-F:.]{3,45}$/.test(String(direct).trim())) return String(direct).trim();
   const chain = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean);
   return chain.at(-1) || req.socket.remoteAddress || 'unknown';
 }

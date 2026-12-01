@@ -82,3 +82,23 @@ DO $$ DECLARE t text; BEGIN
     EXECUTE format('ALTER TABLE atlas.%I ENABLE ROW LEVEL SECURITY', t);
   END LOOP;
 END $$;
+
+-- Admin two-step sign-in and the activity log (drizzle/0005). On Supabase, also run
+-- mfa-audit-schema.sql as postgres: it makes the log append-only for the site's role.
+ALTER TABLE atlas.atlas_admin ADD COLUMN IF NOT EXISTS totp_secret text DEFAULT '' NOT NULL;
+ALTER TABLE atlas.atlas_admin ADD COLUMN IF NOT EXISTS totp_pending text DEFAULT '' NOT NULL;
+ALTER TABLE atlas.atlas_admin ADD COLUMN IF NOT EXISTS totp_last bigint DEFAULT 0 NOT NULL;
+CREATE TABLE IF NOT EXISTS atlas.atlas_audit_log (
+ id text PRIMARY KEY NOT NULL,
+ at bigint NOT NULL,
+ actor_role text NOT NULL,
+ actor_id text DEFAULT '' NOT NULL,
+ actor_name text DEFAULT '' NOT NULL,
+ ip text DEFAULT '' NOT NULL,
+ action text NOT NULL,
+ target text DEFAULT '' NOT NULL,
+ outcome text NOT NULL,
+ detail text DEFAULT '' NOT NULL
+);
+CREATE INDEX IF NOT EXISTS atlas_audit_log_at ON atlas.atlas_audit_log (at, id);
+ALTER TABLE atlas.atlas_audit_log ENABLE ROW LEVEL SECURITY;

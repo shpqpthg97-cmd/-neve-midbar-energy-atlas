@@ -78,13 +78,13 @@ assert.equal((await X.extract('xlsx', new Uint8Array([0x50, 0x4b, 3, 4, 1, 2])))
 assert.equal((await X.extract('pdf', new TextEncoder().encode('%PDF-1.4'))).status, 'manual_only');
 
 // ---- API with SQLite ----
-const env = {DB: localDatabase(), ATLAS_ACCESS_HASH: createHash('sha256').update('EDUPOWERTESTSETS').digest('hex'), ATLAS_SESSION_KEY: randomBytes(32).toString('hex'), ATLAS_INITIAL_GUEST_CODE: '5821'};
+const env = {DB: localDatabase(), ATLAS_ACCESS_HASH: createHash('sha256').update('EDUPOWERTESTSETS').digest('hex'), ATLAS_SESSION_KEY: randomBytes(32).toString('hex'), ATLAS_INITIAL_GUEST_CODE: '58215821'};
 const assets = {'/index.html': {type: 'text/html', body: gzipSync('home').toString('base64')}}, worker = createWorker(assets, '<!--ERROR--><!--CONTENT-->', projectCatalog());
 let ip = 0; const origin = 'https://atlas.test';
 const cookie = r => r.headers.get('set-cookie').split(';')[0];
 const form = (p, body) => new Request(origin + p, {method: 'POST', headers: {origin, 'CF-Connecting-IP': String(++ip), 'Content-Type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams(body)});
 const owner = cookie(await worker.fetch(form('/access/setup', {setup: 'EDUPOWERTESTSETS', email: 'owner@example.test', password: 'Edu power passphrase 2026', confirm: 'Edu power passphrase 2026'}), env));
-const guest = cookie(await worker.fetch(form('/access/guest', {code: '5821'}), env));
+const guest = cookie(await worker.fetch(form('/access/guest', {code: '58215821'}), env));
 const call = (p, body, c = owner, o = origin) => worker.fetch(new Request(origin + p, {method: 'POST', headers: {origin: o, 'Content-Type': 'application/json', cookie: c}, body: JSON.stringify(body)}), env);
 const get = (p, c = owner) => worker.fetch(new Request(origin + p, {headers: c ? {cookie: c} : {}}), env);
 const upload = (meta, bytes, c = owner) => worker.fetch(new Request(origin + '/api/edu-power/sources/upload?meta=' + encodeURIComponent(JSON.stringify(meta)), {method: 'POST', headers: {origin, 'Content-Type': 'application/octet-stream', cookie: c}, body: bytes}), env);

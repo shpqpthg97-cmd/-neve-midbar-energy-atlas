@@ -15,12 +15,12 @@ async function browserBytes(response) {
 }
 const values={'/index.html':['text/html','<!doctype html><html lang="he"><h1>נווה מדבר</h1><script src="app.js"></script></html>'],'/app.js':['text/javascript','document.body.dataset.ready="yes";'],'/data.json':['application/json','{"name":"נווה מדבר","schools":31}'],'/brand.css':['text/css','body { color: #193c35; }']};
 const assets=Object.fromEntries(Object.entries(values).map(([p,[type,text]])=>[p,{type,body:gzipSync(text).toString('base64')}]));
-const env={DB:localDatabase(),ATLAS_SESSION_KEY:'asset-delivery-test-only',ATLAS_ACCESS_HASH:createHash('sha256').update('TESTTESTTESTTEST').digest('hex'),ATLAS_INITIAL_GUEST_CODE:'0482'};
+const env={DB:localDatabase(),ATLAS_SESSION_KEY:'asset-delivery-test-only',ATLAS_ACCESS_HASH:createHash('sha256').update('TESTTESTTESTTEST').digest('hex'),ATLAS_INITIAL_GUEST_CODE:'04820482'};
 const worker=createWorker(assets,'<!--ERROR--><!--CONTENT-->');
 const post=(path,body)=>new Request('https://atlas.test'+path,{method:'POST',headers:{origin:'https://atlas.test','content-type':'application/x-www-form-urlencoded','CF-Connecting-IP':'asset-test'},body:new URLSearchParams(body)});
 let r=await worker.fetch(post('/access/setup',{setup:'TESTTESTTESTTEST',email:'test@example.test',password:'Long integration password!',confirm:'Long integration password!'}),env);
 assert.equal(r.status,200);const admin=r.headers.get('set-cookie').split(';')[0];
-r=await worker.fetch(post('/access/guest',{code:'0482'}),env);assert.equal(r.status,303);const guest=r.headers.get('set-cookie').split(';')[0];
+r=await worker.fetch(post('/access/guest',{code:'04820482'}),env);assert.equal(r.status,303);const guest=r.headers.get('set-cookie').split(';')[0];
 for(const cookie of [admin,guest]){
  for(const [path,[type,expected]] of Object.entries(values)){
   r=await worker.fetch(new Request('https://atlas.test'+path,{headers:{cookie}}),env);

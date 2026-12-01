@@ -45,7 +45,7 @@ export async function eduPowerApi(request, env, auth, {json, random}) {
         observations: obs.results.map(o => ({...o, match_certain: !!o.match_certain, candidates: safeJson(o.candidates, [])})),
         projects: projects.results.map(p => ({...p, payload: safeJson(p.payload, {tasks: [], history: []})})),
         barriers: barriers.results.map(b => ({...b, institutions: safeJson(b.institutions, [])})),
-        audit: log.results, serverTime: now});
+        audit: admin ? log.results : [], serverTime: now});
     }
     if (path === '/api/edu-power/file') {
       if (!admin) return json({error: 'הורדת מסמכי מקור זמינה למנהל המערכת בלבד.'}, 403);

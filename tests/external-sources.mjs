@@ -12,7 +12,7 @@ test('external API and SQL profiles are independent and only an administrator ca
   t.after(() => { sql.close(); db.sqlite.close(); });
   const origin = 'https://atlas.example';
   const env = { DB: db, ATLAS_SESSION_KEY:randomBytes(32).toString('hex'),
-    ATLAS_ACCESS_HASH:createHash('sha256').update('TESTTESTTESTTEST').digest('hex'), ATLAS_INITIAL_GUEST_CODE:'1904' };
+    ATLAS_ACCESS_HASH:createHash('sha256').update('TESTTESTTESTTEST').digest('hex'), ATLAS_INITIAL_GUEST_CODE:'19041904' };
   const calls = [];
   const api = 'https://municipality.example/meters';
   let apiRows = [{ site:'school', kwh:0 }];
