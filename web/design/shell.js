@@ -6,12 +6,13 @@
   const groups=[
     {id:'home',name:'בית',icon:'house',tabs:[8]},
     {id:'knowledge',name:'ידע ומידע',icon:'book-open',tabs:[15,2,6,14]},
-    {id:'map',name:'מיפוי ונכסים',icon:'map',tabs:[0,1,3,4]},
+    {id:'map',name:'מיפוי ונכסים',icon:'map',tabs:[0,1,18,19,3,4]},
     {id:'energy',name:'אנרגיה',icon:'zap',tabs:[16,17,5]},
     {id:'projects',name:'פרויקטים',icon:'clipboard-list',tabs:[10,11,7,12,13]},
+    {id:'edupower',name:'חיבורי חשמל בחינוך',icon:'zap',tabs:[20]},
     {id:'settings',name:'ניהול המערכת',icon:'settings',tabs:[9]}
   ];
-  const icons={0:'map',1:'building-2',2:'shield-alert',3:'layers',4:'map',5:'zap',6:'file-text',7:'list-checks',8:'house',9:'settings',10:'clipboard-list',11:'chart-no-axes-combined',12:'triangle-alert',13:'file-text',14:'refresh-cw',15:'book-open',16:'building-2',17:'chart-no-axes-combined'};
+  const icons={0:'map',1:'building-2',2:'shield-alert',3:'layers',4:'map',5:'zap',6:'file-text',7:'list-checks',8:'house',9:'settings',10:'clipboard-list',11:'chart-no-axes-combined',12:'triangle-alert',13:'file-text',14:'refresh-cw',15:'book-open',16:'building-2',17:'chart-no-axes-combined',18:'layers',19:'map',20:'zap'};
   const registry=new Map(),groupFor=id=>groups.find(g=>g.tabs.includes(Number(id)))||groups[1];
   function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
   function write(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
