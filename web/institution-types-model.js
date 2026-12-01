@@ -78,6 +78,10 @@
     }
     return {total:(records || []).length, groups:sportGroups.map(g => ({...g, rows:by[g.id]}))};
   }
-  const api = {groups, classify, build, sportGroups, classifySport, buildSports};
+  const norm = v => String(v ?? '').toLowerCase().replace(/["'׳״`]/g, '').replace(/\s+/g, ' ').trim();
+  // Search by name or code; ignores quote marks and extra spaces.
+  function match(row, query) { const q = norm(query); return !q || norm(row.name).includes(q) || norm(row.id).includes(q); }
+  function search(rows, query) { return (rows || []).filter(r => match(r, query)); }
+  const api = {groups, classify, build, sportGroups, classifySport, buildSports, match, search};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.NMInstitutionTypes = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

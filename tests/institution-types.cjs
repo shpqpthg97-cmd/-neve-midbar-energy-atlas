@@ -14,4 +14,6 @@ assert.equal(JSON.stringify(education),before);
 const sports=JSON.parse(fs.readFileSync('web/sports.json')),sm=M.buildSports(sports),sc=id=>sm.groups.find(g=>g.id===id).rows.length;
 assert.equal(sm.total,20);assert.equal(sm.groups.reduce((n,g)=>n+g.rows.length,0),20);
 assert.equal(sc('minifootball'),15);assert.equal(sc('football'),1);assert.equal(sc('multi'),1);assert.equal(sc('hall'),1);assert.equal(sc('fitness'),2);assert.equal(sc('other'),0);
+assert.equal(M.search(m.groups.flatMap(g=>g.rows),'618819').length,1);assert.equal(M.search(m.groups.flatMap(g=>g.rows),'אלאימאן').some(r=>r.id==='618819'),true);
+assert.equal(M.search(m.groups.flatMap(g=>g.rows),'  בי"ס חנמ ').length,1);assert.equal(M.search(m.groups.flatMap(g=>g.rows),'').length,205);assert.equal(M.search(m.groups.flatMap(g=>g.rows),'אין כזה').length,0);
 console.log('Passed institution-type grouping: 205 records, every record in exactly one group, 20 sports facilities grouped, source data unchanged.');
