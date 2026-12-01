@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),M=require('../web/institution-types-model.js');
+const education=JSON.parse(fs.readFileSync('web/data.json'));const before=JSON.stringify(education);
+const m=M.build(education),count=id=>m.groups.find(g=>g.id===id).rows.length;
+assert.equal(m.total,205);assert.equal(m.groups.reduce((n,g)=>n+g.rows.length,0),205);
+assert.equal(count('kindergarten'),158);assert.equal(m.groups.find(g=>g.id==='kindergarten').specialCount,8);
+assert.equal(count('cluster'),12);assert.equal(count('elementary'),23);assert.equal(count('middle'),0);assert.equal(count('high'),8);
+assert.equal(count('special'),1);assert.equal(count('daycare'),1);assert.equal(count('support'),2);assert.equal(count('unclassified'),0);
+assert.equal(m.unclear.length,14);assert(m.unclear.some(r=>r.id==='765966'));
+assert.equal(M.classify({TEUR_TAT_SUG_MISGERET:'בית ספר',TEUR_SHLAV_HINUH:'חט"ב בלבד',TEUR_SUG_CHINUCH:'רגיל'}).group,'middle');
+assert.equal(M.classify({TEUR_TAT_SUG_MISGERET:'בית ספר',TEUR_SHLAV_HINUH:'יסודי וחט"ב',TEUR_SUG_CHINUCH:'רגיל'}).group,'combined');
+assert.equal(M.classify({TEUR_TAT_SUG_MISGERET:'משהו אחר'}).group,'unclassified');
+assert.equal(M.build([...education,{...education[0],SHEM_RASHUT:'אחרת'}]).total,205);
+assert.equal(JSON.stringify(education),before);
+console.log('Passed institution-type grouping: 205 records, every record in exactly one group, source data unchanged.');
