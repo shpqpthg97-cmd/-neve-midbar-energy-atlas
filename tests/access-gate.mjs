@@ -27,6 +27,8 @@ r=await w.fetch(post('/access/login',initial),env);html=await r.text();assert.ma
 assert.equal((await w.fetch(post('/access/mfa',{totp:await MFA.totp(secret,MFA.currentStep())},{cookie:pend}),env)).status,401);
 await env.DB.prepare('UPDATE atlas_admin SET totp_last=0').run();r=await w.fetch(post('/access/mfa',{totp:await MFA.totp(secret,MFA.currentStep())},{cookie:pend}),env);assert.equal(r.status,303);admin=both(r).find(c=>c.startsWith('__Host-nm_access='));
 assert.equal((await w.fetch(post('/access/mfa',{totp:'123456'},{cookie:'__Host-nm_mfa=m1.1.9999999999.'+'a'.repeat(32)+'.'+'b'.repeat(64)}),env)).status,401);
+// Completed sign-ins clear the address's counter: an administrator can sign in many times in a row.
+for(let i=0;i<6;i++){await env.DB.prepare('UPDATE atlas_admin SET totp_last=0').run();const a=await w.fetch(post('/access/login',initial,{address:'office'}),env);assert.equal(a.status,200);const p=both(a).find(c=>c.startsWith('__Host-nm_mfa='));const b=await w.fetch(post('/access/mfa',{totp:await MFA.totp(secret,MFA.currentStep())},{cookie:p,address:'office'}),env);assert.equal(b.status,303,'repeat sign-in '+i);admin=both(b).find(c=>c.startsWith('__Host-nm_access='))}
 r=await w.fetch(post('/access/guest',{code:'04820482'}),env);assert.equal(r.status,303);let guest=cookie(r);
 assert.equal((await w.fetch(post('/access/guest',{code:'0482'}),env)).status,401);
 

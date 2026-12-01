@@ -30,7 +30,11 @@ const json=(v,status=200)=>response(JSON.stringify(v),status,{'Content-Type':'ap
 const owner=env=>env.DB.prepare('SELECT * FROM atlas_admin WHERE id = ?').bind('owner').first();
 async function limitedBody(request){const reader=request.body?.getReader();if(!reader)return '';const chunks=[];let length=0;while(true){const {done,value}=await reader.read();if(done)break;length+=value.length;if(length>8192){await reader.cancel();throw Error('body_limit')}chunks.push(value)}const all=new Uint8Array(length);let pos=0;for(const c of chunks){all.set(c,pos);pos+=c.length}return new TextDecoder().decode(all)}
 async function reserve(env,key,limit,seconds,now){return env.DB.prepare('INSERT INTO atlas_attempts (key, attempts, reset_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET attempts = CASE WHEN reset_at <= ? THEN 1 ELSE MIN(attempts + 1, ?) END, reset_at = CASE WHEN reset_at <= ? THEN ? ELSE reset_at END RETURNING attempts, reset_at').bind(key,now+seconds,now,limit+1,now,now+seconds).first()}
-async function throttle(request,env,kind){const now=Math.floor(Date.now()/1000),isGuest=kind==='guest',globalLimit=isGuest?50:100;const global=await reserve(env,kind+':global',globalLimit,isGuest?86400:3600,now);if(global.attempts>globalLimit)return Math.max(1,global.reset_at-now);const ip=await signature(request.headers.get('CF-Connecting-IP')||'unknown',env.ATLAS_SESSION_KEY);const row=await reserve(env,kind+':ip:'+ip,isGuest?5:8,900,now);if(row.attempts>(isGuest?5:8))return Math.max(1,row.reset_at-now);await env.DB.prepare('DELETE FROM atlas_attempts WHERE reset_at < ?').bind(now-86400).run();return 0}
+const ipKey=async(request,env,kind)=>kind+':ip:'+await signature(request.headers.get('CF-Connecting-IP')||'unknown',env.ATLAS_SESSION_KEY);
+// A completed sign-in (password and authenticator code, or a valid guest code) clears that address's counter,
+// so normal repeated sign-ins are never locked out; only failures accumulate.
+async function clearThrottle(request,env,kind){try{await env.DB.prepare('DELETE FROM atlas_attempts WHERE key=?').bind(await ipKey(request,env,kind)).run()}catch{}}
+async function throttle(request,env,kind){const now=Math.floor(Date.now()/1000),isGuest=kind==='guest',globalLimit=isGuest?50:100;const global=await reserve(env,kind+':global',globalLimit,isGuest?86400:3600,now);if(global.attempts>globalLimit)return Math.max(1,global.reset_at-now);const row=await reserve(env,await ipKey(request,env,kind),isGuest?5:8,900,now);if(row.attempts>(isGuest?5:8))return Math.max(1,row.reset_at-now);await env.DB.prepare('DELETE FROM atlas_attempts WHERE reset_at < ?').bind(now-86400).run();return 0}
 async function issueSession(record,role,env,documentUsed=0){
  const now=Math.floor(Date.now()/1000),exp=role==='guest'&&record.expires_at?Math.min(now+sessionSeconds,record.expires_at):now+sessionSeconds,id=random(16);
  await env.DB.prepare('DELETE FROM atlas_sessions WHERE expires_at <= ? OR last_seen <= ?').bind(now,now-idleSeconds).run();
@@ -138,7 +142,7 @@ export function createWorker(assets,loginHtml,catalog=[],gridBase={records:[]},p
    if(mode==='guest'){
     const code=body.get('code')||'';if(!guestCode(code)){await audit(env,request,null,'guest.login','failure','','bad_format');return login('guest',!!existing,'יש להזין קוד תקין בן 8 ספרות.',401)}
     const guest=await env.DB.prepare('SELECT * FROM atlas_guests WHERE code_hash = ?').bind(await codeHash(code,env)).first();if(!guest||!guest.active||!guest.expires_at||guest.expires_at<=Math.floor(Date.now()/1000)){await audit(env,request,guest?{role:'guest',id:guest.id,name:guest.name}:null,'guest.login','failure','',guest?'inactive_or_expired':'unknown_code');return login('guest',!!existing,'הקוד שגוי, בוטל או פג תוקפו.',401)}
-    await audit(env,request,{role:'guest',id:guest.id,name:guest.name},'guest.login','success');
+    await audit(env,request,{role:'guest',id:guest.id,name:guest.name},'guest.login','success');await clearThrottle(request,env,'guest');
     return response(null,303,{Location:'/', 'Set-Cookie':await issueSession(guest,'guest',env)});
    }
    if(mode==='recover'){
@@ -161,12 +165,12 @@ export function createWorker(assets,loginHtml,catalog=[],gridBase={records:[]},p
      if(enrolled.meta.changes!==1)return login('login',true,'לא ניתן להשלים את ההגדרה. יש להתחבר שוב.',409,{'Set-Cookie':clearMfa()});
      await audit(env,request,actor,'admin.mfa_enroll','success');
     }
-    await audit(env,request,actor,'admin.login','success');
+    await audit(env,request,actor,'admin.login','success');await clearThrottle(request,env,'admin');
     return withCookies(response(null,303,{Location:'/'}),[await issueSession(await owner(env),'admin',env),clearMfa()]);
    }
    const computed=await passwordHash(password,existing?.salt||'no-account-padding',env);
    if(!existing||existing.email!==email||!equal(computed,existing.password_hash)){await audit(env,request,{role:'anonymous',id:'',name:email},'admin.login','failure','','wrong_email_or_password');return login('login',!!existing,'המייל או הסיסמה שגויים.',401)}
-   await audit(env,request,{role:'admin',id:'owner',name:email},'admin.password_step','success',existing.totp_secret?'':'enrollment_required');
+   await audit(env,request,{role:'admin',id:'owner',name:email},'admin.password_step','success','',existing.totp_secret?'':'enrollment_required');
    return withCookies(await mfaPage(existing,env,'',200,true),[await issuePending(existing,env)]);
   }
   const auth=await session(request,env);ctx.auth=auth;
