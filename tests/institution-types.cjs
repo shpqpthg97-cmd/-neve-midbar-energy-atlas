@@ -11,4 +11,7 @@ assert.equal(M.classify({TEUR_TAT_SUG_MISGERET:'בית ספר',TEUR_SHLAV_HINUH:
 assert.equal(M.classify({TEUR_TAT_SUG_MISGERET:'משהו אחר'}).group,'unclassified');
 assert.equal(M.build([...education,{...education[0],SHEM_RASHUT:'אחרת'}]).total,205);
 assert.equal(JSON.stringify(education),before);
-console.log('Passed institution-type grouping: 205 records, every record in exactly one group, source data unchanged.');
+const sports=JSON.parse(fs.readFileSync('web/sports.json')),sm=M.buildSports(sports),sc=id=>sm.groups.find(g=>g.id===id).rows.length;
+assert.equal(sm.total,20);assert.equal(sm.groups.reduce((n,g)=>n+g.rows.length,0),20);
+assert.equal(sc('minifootball'),15);assert.equal(sc('football'),1);assert.equal(sc('multi'),1);assert.equal(sc('hall'),1);assert.equal(sc('fitness'),2);assert.equal(sc('other'),0);
+console.log('Passed institution-type grouping: 205 records, every record in exactly one group, 20 sports facilities grouped, source data unchanged.');

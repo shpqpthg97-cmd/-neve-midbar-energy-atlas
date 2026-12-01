@@ -53,6 +53,31 @@
     for (const list of Object.values(byGroup)) list.sort((a, b) => String(a.town).localeCompare(String(b.town), 'he') || String(a.name).localeCompare(String(b.name), 'he'));
     return {total:scoped.length, groups:groups.map(g => ({...g, rows:byGroup[g.id], specialCount:byGroup[g.id].filter(r => r.special).length})), unclear};
   }
-  const api = {groups, classify, build};
+  const sportGroups = [
+    {id:'minifootball', name:'מגרשי קט-רגל (מיני כדורגל)', hint:'מגרש אספלט קטן, בדרך כלל 18X30 מ\''},
+    {id:'football', name:'מגרשי כדורגל', hint:'מגרש כדורגל בגודל מלא או בינוני'},
+    {id:'multi', name:'מגרשים משולבים', hint:'מגרש לכמה ענפים (כדורסל, כדוריד, כדורגל)'},
+    {id:'hall', name:'אולמות ספורט', hint:'מבנה סגור'},
+    {id:'fitness', name:'מתקני כושר פתוחים', hint:'מתקני כושר בחוץ'},
+    {id:'other', name:'מתקן ספורט אחר', hint:'הסוג לא מפורט במקור'}
+  ];
+  function classifySport(r) {
+    const type = String(r['סוג מתקן'] || ''), name = String(r['שם המתקן'] || '');
+    if (/קטרגל|קט-רגל|מיני/.test(name) || /קטרגל|קט-רגל/.test(type)) return 'minifootball';
+    if (type.startsWith('מגרש כדורגל')) return 'football';
+    if (type.startsWith('מגרש ספורט משולב')) return 'multi';
+    if (type.startsWith('אולם')) return 'hall';
+    if (type.includes('כושר')) return 'fitness';
+    return 'other';
+  }
+  function buildSports(records) {
+    const by = Object.fromEntries(sportGroups.map(g => [g.id, []]));
+    for (const r of records || []) {
+      const g = classifySport(r);
+      by[g].push({id:String(r['מספר זיהוי']), name:r['שם המתקן'], type:r['סוג מתקן'], school:r['משרת בית ספר'], area:r['שכונה-רובע'] || r['ישוב'], operator:r['גוף מפעיל המתקן'], condition:r['מצב המתקן'], lighting:r['תאורה קיימת'], access:r['נגישות לנכים'], year:r['שנת הקמה'], group:g});
+    }
+    return {total:(records || []).length, groups:sportGroups.map(g => ({...g, rows:by[g.id]}))};
+  }
+  const api = {groups, classify, build, sportGroups, classifySport, buildSports};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.NMInstitutionTypes = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
