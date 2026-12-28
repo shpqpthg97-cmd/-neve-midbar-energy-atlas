@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import { compatibilityDate } from './production-config.mjs';
+import * as MFA from '../worker/mfa.mjs';
 
 const cli = path.resolve(process.argv[2], 'node_modules/.bin/wrangler');
 const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'atlas-workerd-'));
@@ -15,7 +16,7 @@ const config = path.join(dir, 'wrangler.json');
 const state = path.join(dir, 'state');
 const origin = 'http://127.0.0.1:8976';
 const setup = 'TESTTESTTESTTEST';
-const pin = '2804';
+const pin = '28041937';
 const password = randomBytes(24).toString('hex');
 let child;
 const cliEnv = { ...process.env, WRANGLER_SEND_METRICS: 'false' };
@@ -50,9 +51,15 @@ try {
   assert.equal((await read('/data.json')).status, 401);
   const email = 'owner@example.test';
   assert.equal((await post('/access/setup', { setup, email, password, confirm:password }, '', true)).status, 200);
-  const owner = await post('/access/login', { email, password }, '', true);
+  // Administrator sign-in is two-step: password, then a code from the authenticator.
+  const step1 = await post('/access/login', { email, password }, '', true);
+  assert.equal(step1.status, 200);
+  const enroll = await step1.text();
+  const pending = step1.headers.getSetCookie().find(c => c.startsWith('__Host-nm_mfa=')).split(';')[0];
+  const secret = enroll.match(/<code class="recovery-code" dir="ltr">([^<]+)<\/code>/)[1].replace(/\s/g, '');
+  const owner = await post('/access/mfa', { totp: await MFA.totp(secret, MFA.currentStep()) }, pending, true);
   assert.equal(owner.status, 303);
-  const admin = owner.headers.get('set-cookie').split(';')[0];
+  const admin = owner.headers.getSetCookie().find(c => c.startsWith('__Host-nm_access=')).split(';')[0];
   const guestLogin = await post('/access/guest', { code:pin }, '', true);
   assert.equal(guestLogin.status, 303);
   const guest = guestLogin.headers.get('set-cookie').split(';')[0];

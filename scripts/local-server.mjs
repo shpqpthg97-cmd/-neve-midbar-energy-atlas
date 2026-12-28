@@ -15,7 +15,7 @@ export function serveLocal(worker, env, port, onReady) {
       const body = ['GET', 'HEAD'].includes(req.method) ? {} : { body: req, duplex: 'half' };
       const request = new Request(origin + req.url, { method: req.method, headers: req.headers, ...body });
       const result = await worker.fetch(request, { ...env, ATLAS_ORIGIN: origin });
-      res.writeHead(result.status, Object.fromEntries(result.headers)).end(Buffer.from(await result.arrayBuffer()));
+      res.writeHead(result.status, { ...Object.fromEntries([...result.headers].filter(([n]) => n !== 'set-cookie')), ...(result.headers.getSetCookie().length ? { 'set-cookie': result.headers.getSetCookie() } : {}) }).end(Buffer.from(await result.arrayBuffer()));
     } catch {
       res.writeHead(503, { 'Cache-Control': 'no-store' }).end('Service unavailable');
     }

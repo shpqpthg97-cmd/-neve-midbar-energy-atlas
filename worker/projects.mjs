@@ -24,7 +24,7 @@ export async function projectApi(request,env,auth,catalog,helpers){
  if(!(request.headers.get('content-type')||'').startsWith('application/json'))return json({error:'נדרש מידע JSON.'},415);
  let b;try{b=JSON.parse(await limitedBody(request));if(!b||typeof b!=='object'||Array.isArray(b))throw Error()}catch{return json({error:'הבקשה אינה תקינה או גדולה מדי.'},400)}
  if(path==='/api/feedback'){
-  if(!string(b.body,2000,true)||!string(b.sender_name||'',80)||!['idea','question','field','risk'].includes(b.category)||!string(b.request_id,80,true)||!/^[\w-]{8,80}$/.test(b.request_id))return json({error:'יש להשלים סוג והערה של עד 2,000 תווים.'},400);
+  if(!string(b.body,2000,true)||!string(b.sender_name||'',80)||!['idea','question','field','risk','knowledge','task'].includes(b.category)||!string(b.request_id,80,true)||!/^[\w-]{8,80}$/.test(b.request_id))return json({error:'יש להשלים סוג והערה של עד 2,000 תווים.'},400);
   const asset=b.asset_id?catalog.find(a=>a.id===b.asset_id):null;if(b.asset_id&&!asset)return json({error:'נכס לא מוכר.'},400);
   const previous=await env.DB.prepare('SELECT id FROM atlas_feedback WHERE author_id=? AND author_role=? AND request_id=?').bind(auth.record.id,auth.role,b.request_id).first();if(previous)return json({ok:true,id:previous.id,duplicate:true});
   const limit=await reserve(env,'feedback:'+auth.role+':'+auth.record.id,20,3600,now);if(limit.attempts>20)return json({error:'נשלחו הערות רבות בזמן קצר. ניתן לנסות שוב בהמשך.'},429);
